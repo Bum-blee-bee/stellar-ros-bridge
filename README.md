@@ -8,6 +8,13 @@
 [![CI](https://github.com/Bum-blee-bee/stellar-ros-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Bum-blee-bee/stellar-ros-bridge/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+> **Wave contributors:** start with a `good first issue` such as
+> [#9](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/9) (`TaskId`
+> newtype), [#17](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/17)
+> (bounded `Metadata` map), or
+> [#42](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/42) (secret-key
+> loader with redaction). See [`DRIPS_WAVE.md`](DRIPS_WAVE.md) for the plan.
+
 ## Why this exists
 
 Robots and autonomous fleets increasingly need to transact: rent out idle

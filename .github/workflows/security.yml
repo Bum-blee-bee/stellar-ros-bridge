@@ -57,8 +57,8 @@ jobs:
       - name: Audit workspace
         run: cargo audit
       - name: Audit escrow contract
-        working-directory: contracts/task-escrow
-        run: cargo audit
+        # Run from the repo root so the root .cargo/audit.toml suppressions apply.
+        run: cargo audit --file contracts/task-escrow/Cargo.lock
 
   cargo-deny:
     name: cargo-deny

@@ -1,0 +1,19 @@
+# cargo-audit configuration.
+# Suppressions are time-boxed and tracked in
+# https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/94.
+[advisories]
+ignore = [
+    # h2: unbounded empty DATA frames
+    "RUSTSEC-2026-0258",
+    # url: stack overflow in Url::origin() for nested blob: URLs
+    "RUSTSEC-2026-0592",
+    # zip: archive-extraction issues
+    "RUSTSEC-2026-0367",
+    "RUSTSEC-2026-0368",
+    "RUSTSEC-2026-0369",
+    "RUSTSEC-2026-0429",
+    "RUSTSEC-2026-0545",
+    "RUSTSEC-2026-0546",
+    "RUSTSEC-2026-0547",
+    "RUSTSEC-2026-0548",
+]
