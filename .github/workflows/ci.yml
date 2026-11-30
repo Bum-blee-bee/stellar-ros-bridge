@@ -82,7 +82,9 @@ jobs:
   # run locally in an environment without ROS 2.
   ros:
     name: ros (ROS 2 Jazzy, rclrs)
-    runs-on: ubuntu-latest
+    # ROS 2 Jazzy targets Ubuntu 24.04 (noble); `ubuntu-latest` drifts to a
+    # newer release whose ROS package set is not available.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: ros-tooling/setup-ros@v0.7
