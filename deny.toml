@@ -1,0 +1,34 @@
+# cargo-deny configuration (licenses, advisories, bans, sources).
+# Run locally with `just deny` or `cargo deny check`.
+# Docs: https://embarkstudios.github.io/cargo-deny/
+
+[advisories]
+# Warn on unmaintained transitive crates; fail on known vulnerabilities.
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licenses only. Copyleft is denied to keep the crates usable in
+# downstream robots, nodes, and commercial deployments.
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+deny = [
+    # OpenSSL is not used; keep the pure-Rust TLS stack.
+    { name = "openssl" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

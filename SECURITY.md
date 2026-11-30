@@ -5,7 +5,7 @@
 Please report security issues **privately** using GitHub's private vulnerability
 reporting:
 
-https://github.com/Primex-tech-labs/stellar-ros-bridge/security/advisories/new
+https://github.com/Bum-blee-bee/stellar-ros-bridge/security/advisories/new
 
 Do **not** open a public issue, pull request, or discussion for a suspected
 vulnerability. We aim to acknowledge reports within 72 hours and will keep you

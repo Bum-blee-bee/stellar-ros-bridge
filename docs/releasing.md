@@ -57,7 +57,7 @@ Install the [GitHub CLI](https://cli.github.com/) (2.49 or newer) and download
 the release assets, for example:
 
 ```bash
-gh release download v0.2.0 --repo Primex-tech-labs/stellar-ros-bridge --dir dist
+gh release download v0.2.0 --repo Bum-blee-bee/stellar-ros-bridge --dir dist
 ```
 
 ### 1. Check the checksums
@@ -75,7 +75,7 @@ artifact was built by this repository's release workflow:
 ```bash
 for file in task_escrow.wasm bridge-node stellar-testnet-smoke simulated-robot; do
   gh attestation verify "${file}" \
-    --repo Primex-tech-labs/stellar-ros-bridge
+    --repo Bum-blee-bee/stellar-ros-bridge
 done
 ```
 
@@ -87,7 +87,7 @@ To inspect the raw provenance instead of only checking it:
 
 ```bash
 gh attestation verify task_escrow.wasm \
-  --repo Primex-tech-labs/stellar-ros-bridge \
+  --repo Bum-blee-bee/stellar-ros-bridge \
   --format json
 ```
 
@@ -97,7 +97,7 @@ The verification output includes the source commit. Check that it is the
 commit you intended to release:
 
 ```bash
-gh release view v0.2.0 --repo Primex-tech-labs/stellar-ros-bridge --json targetCommitish
+gh release view v0.2.0 --repo Bum-blee-bee/stellar-ros-bridge --json targetCommitish
 ```
 
 ## Deploying the verified contract

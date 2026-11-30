@@ -1,0 +1,20 @@
+# Default owners for everything in the repository.
+* @Primex-Tech
+
+# Domain model, state machine, and the node driver.
+/crates/bridge-core/ @Primex-Tech
+/crates/bridge-node/ @Primex-Tech
+
+# ROS 2 transports and the reference robot.
+/crates/ros-bridge/ @Primex-Tech
+/crates/example-robot/ @Primex-Tech
+
+# Stellar settlement client and the Soroban contract.
+/crates/stellar-bridge/ @Primex-Tech
+/contracts/ @Primex-Tech
+
+# Documentation, CI, and the Wave process.
+/docs/ @Primex-Tech
+/.github/ @Primex-Tech
+/.wave/ @Primex-Tech
+README.md @Primex-Tech

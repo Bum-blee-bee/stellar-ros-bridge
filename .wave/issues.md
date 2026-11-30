@@ -11,11 +11,12 @@ Legend: `⭐ = good first issue`
 ---
 
 
-> **Status:** all listed issues except W-03 (`cargo-deny`) are implemented on
-> `main` (domain, lifecycle, transports, settlement client, contract, docs and
-> deployment script). W-03 remains the only open backlog item.
+> **Status:** every item in this backlog is now implemented on `main` (domain,
+> lifecycle, transports, settlement client, contract, docs, deployment script,
+> and `cargo-deny`). Ongoing work is tracked as GitHub issues labelled
+> `Stellar Wave`; see [`ROADMAP.md`](../ROADMAP.md).
 
-## W-03 — Configure `cargo-deny` for licenses and advisories
+## W-03 — Configure `cargo-deny` for licenses and advisories (implemented)
 
 **Labels:** `Stellar Wave`, `area: docs`, `complexity: trivial`
 **Points:** 100

@@ -5,7 +5,7 @@
 > capabilities, accept paid tasks, and settle rewards on-chain via
 > [Soroban](https://stellar.org/soroban) smart contracts.
 
-[![CI](https://github.com/Primex-tech-labs/stellar-ros-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Primex-tech-labs/stellar-ros-bridge/actions/workflows/ci.yml)
+[![CI](https://github.com/Bum-blee-bee/stellar-ros-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Bum-blee-bee/stellar-ros-bridge/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 ## Why this exists
@@ -110,7 +110,7 @@ Still to come:
 - Dispute handling and the M4 hardening work.
 
 See the [roadmap](docs/roadmap.md) and the open
-[Stellar Wave issues](https://github.com/Primex-tech-labs/stellar-ros-bridge/issues?q=is%3Aissue+label%3A%22Stellar+Wave%22).
+[Stellar Wave issues](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues?q=is%3Aissue+label%3A%22Stellar+Wave%22).
 
 ## Getting started
 
@@ -121,7 +121,7 @@ Prerequisites:
 - A funded Stellar testnet account for manual smoke tests
 
 ```bash
-git clone https://github.com/Primex-tech-labs/stellar-ros-bridge
+git clone https://github.com/Bum-blee-bee/stellar-ros-bridge
 cd stellar-ros-bridge
 cargo build --workspace
 cargo test --workspace

@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-10-25
 - **Deciders:** Stellar ROS Bridge maintainers
-- **Related:** [#63](https://github.com/Primex-tech-labs/stellar-ros-bridge/issues/63), [`docs/architecture.md`](../architecture.md)
+- **Related:** [#63](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/63), [`docs/architecture.md`](../architecture.md)
 
 ## Context
 

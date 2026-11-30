@@ -16,9 +16,9 @@ default-members = [
 version = "0.1.0"
 edition = "2021"
 license = "Apache-2.0"
-repository = "https://github.com/Primex-tech-labs/stellar-ros-bridge"
+repository = "https://github.com/Bum-blee-bee/stellar-ros-bridge"
 rust-version = "1.85"
-authors = ["Primex Tech Labs"]
+authors = ["Bum-blee-bee contributors"]
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
