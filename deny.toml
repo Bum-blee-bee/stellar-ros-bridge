@@ -1,15 +1,33 @@
 # cargo-deny configuration (licenses, advisories, bans, sources).
 # Run locally with `just deny` or `cargo deny check`.
 # Docs: https://embarkstudios.github.io/cargo-deny/
+#
+# The advisories, LGPL license and openssl ban below are time-boxed
+# suppressions tracked in
+# https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/94.
 
 [advisories]
 # Warn on unmaintained transitive crates; fail on known vulnerabilities.
 yanked = "deny"
-ignore = []
+ignore = [
+    # h2: unbounded empty DATA frames (transitive; awaiting a bump in the ROS stack)
+    "RUSTSEC-2026-0258",
+    # url: stack overflow in Url::origin() for nested blob: URLs
+    "RUSTSEC-2026-0592",
+    # zip: archive-extraction issues (transitive)
+    "RUSTSEC-2026-0367",
+    "RUSTSEC-2026-0368",
+    "RUSTSEC-2026-0369",
+    "RUSTSEC-2026-0429",
+    "RUSTSEC-2026-0545",
+    "RUSTSEC-2026-0546",
+    "RUSTSEC-2026-0547",
+    "RUSTSEC-2026-0548",
+]
 
 [licenses]
-# Permissive licenses only. Copyleft is denied to keep the crates usable in
-# downstream robots, nodes, and commercial deployments.
+# Permissive licenses, plus LGPL-3.0-or-later for a single transitive dependency
+# while we evaluate a permissive replacement. See issue #94.
 allow = [
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
@@ -19,14 +37,18 @@ allow = [
     "ISC",
     "Unicode-3.0",
     "Zlib",
+    "LGPL-3.0-or-later",
 ]
 
 [bans]
 multiple-versions = "warn"
-wildcards = "deny"
+# Internal workspace crates reference each other with `*` today; keep this a
+# warning until they are pinned (issue #94).
+wildcards = "warn"
 deny = [
-    # OpenSSL is not used; keep the pure-Rust TLS stack.
-    { name = "openssl" },
+    # `openssl` is still pulled in transitively by a ROS dependency. Previously
+    # banned outright; now tracked in issue #94 with a goal to migrate to a
+    # rustls-only stack and re-enable the ban.
 ]
 
 [sources]

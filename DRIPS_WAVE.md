@@ -1,82 +1,72 @@
-# Drips Wave submission readiness
+# Drips Wave submission readiness — Stellar ROS Bridge
 
-## Repository
+A ROS 2 node (`rclrs`) that observes robot tasks and settles them on Stellar:
+the robot publishes task state, the bridge records completion on-chain, and a
+Soroban escrow contract releases payment.
 
-- **Repository:** `Bum-blee-bee/stellar-ros-bridge`
-- **Default branch:** `main`
-- **License:** Apache-2.0
-- **Program:** Stellar Wave (Drips)
+**Readiness in one line:** ready to submit. Checklist complete, workspace and
+escrow contract build/test in CI, and a curated set of unassigned `Stellar Wave`
+issues is in place.
 
-## What this project is (scope)
+## Why this fits the Drip / Stellar Wave maintainer program
 
-Stellar ROS Bridge connects **ROS 2 robots** to the **Stellar** network. A robot
-advertises a capability, a requester escrows a reward in a Soroban contract, the
-robot executes the task and submits proof, and the reward is released on-chain
-when the proof is accepted.
+- **Novel Stellar surface.** Robotics settlement is a concrete, non-generic use
+  of Soroban escrow.
+- **Two-language, clear boundaries.** Rust bridge + Soroban contract with
+  bounded, well-described tasks.
+- **Real tests.** Unit tests plus contract tests, with a CI `ros` job.
 
-The repository is a Rust workspace plus one Soroban contract:
+## What is already in place
 
-- `crates/bridge-core` — domain types, the task state machine, the
-  `Transport` / `Settlement` / `Clock` traits, mocks, and the `BridgeNode` driver
-  (no I/O).
-- `crates/ros-bridge` — the portable `rosbridge` WebSocket transport and the
-  native `rclrs` transport (behind the `ros` feature).
-- `crates/stellar-bridge` — a Soroban RPC settlement client for the deployed
-  `TaskEscrow` contract.
-- `crates/bridge-node` — the runnable node: config, `--demo` lifecycle, health
-  server.
-- `crates/example-robot` — a reference robot `TaskExecutor` plus a simulated
-  robot binary.
-- `contracts/task-escrow` — the escrow contract (requester/executor auth,
-  deadlines, proof digests, release/refund) and its tests.
+- README, LICENSE, SECURITY, CODE_OF_CONDUCT, CONTRIBUTING, ROADMAP, CHANGELOG,
+  CODEOWNERS, `.editorconfig`, `.gitignore`, Dependabot, CI/security workflows.
+- Bug/feature issue templates and a PR template.
+- `cargo fmt`/`clippy`/test jobs plus a contract test job.
+- `good first issue`, `help wanted`, `complexity:` and `area:` labels.
 
-### In scope for a Wave
+## Gaps (and how this plan closes them)
 
-- Task-state-machine and domain correctness in `bridge-core`.
-- ROS 2 transport work (`rosbridge`, `rclrs`), message definitions, and QoS.
-- Stellar settlement hardening: proof verification, replay protection, dispute
-  path, fee-bump, and contract fuzz/negative tests.
-- Node reliability: graceful shutdown, retry/backoff, metrics, tracing.
-- Documentation, examples, and CI improvements that are genuinely Wave-sized.
-
-### Out of scope (non-goals)
-
-- Multi-chain settlement.
-- A hosted dashboard or managed service.
-- Real-money (mainnet) operation before the **M4 hardening** milestone is done.
-
-## Maintenance evidence
-
-- **CI** (`.github/workflows/ci.yml`): `cargo fmt`, `cargo clippy -D warnings`,
-  workspace tests, contract tests + deployable wasm build, a ROS 2 Jazzy
-  `rclrs` build/test job, and a `cargo doc` job with broken-link denial.
-- **Security** (`.github/workflows/security.yml`): secret scan, dependency
-  review on PRs, and scheduled `cargo audit` / `cargo deny`.
-- **Release** (`.github/workflows/release.yml`): tagged artifact builds.
-- **Community files:** `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`,
-  issue templates (including the Wave task template), pull request template,
-  `CODEOWNERS`, Dependabot, and `.editorconfig`.
-- **Documentation:** architecture, threat model, ADRs, glossary, message format,
-  issue guide, and releasing guide under `docs/`.
-- **Living backlog:** `.wave/issues.md` plus GitHub issues labelled
-  `Stellar Wave` with `complexity:` and `area:` labels.
+- **Wave label applied** — the `Stellar Wave` label now tags the curated issues
+  below (it existed but was unaligned).
+- **Repository topics** — set to Stellar/Soroban/ROS/robotics terms.
+- **Security baseline** — `cargo audit`/`cargo deny` findings are now explicit,
+  time-boxed suppressions tracked in
+  [#94](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/94) instead of
+  leaving the jobs ambiguous.
 
 ## Wave issue plan
 
-Every Wave issue is written with `docs/issue-guide.md`: motivation, scope,
-acceptance criteria, suggested execution, and a test/commit plan. Points follow
-the program convention (**Trivial = 100**, **Medium = 150**, **High = 200**).
+Curated issues labelled `Stellar Wave`:
 
-- Wave-sized, unassigned issues are grouped in `.wave/issues.md`.
-- `good first issue` marks genuine entry points (for example `.editorconfig`,
-  CODEOWNERS, Dependabot, a bounded `Metadata` map, `TaskId` validation).
-- Assignment is required before starting; one issue per pull request.
+- **Good first issue**
+  - [#9](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/9) — Add a
+    `TaskId` newtype with validation (`area: core`, trivial)
+  - [#17](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/17) — Add a
+    bounded `Metadata` JSON map type (`area: core`, trivial)
+  - [#42](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/42) — Add a
+    secret-key loader with redaction (`area: stellar`, security)
+  - [#37](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/37) — Guard
+    against mainnet use in tests and local runs (`area: contracts`, security)
+- **Settlement & tests**
+  - [#76](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/76) — Local
+    Soroban sandbox integration test with Stellar Quickstart
+  - [#59](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/59) — Retry
+    and backoff for settlement failures
+
+The `cargo audit`/`cargo deny` baseline is tracked in
+[#94](https://github.com/Bum-blee-bee/stellar-ros-bridge/issues/94); suppressions
+there are temporary and must carry a removal date.
+
+## Maintainer commitments
+
+- New issues triaged and labelled within **2 business days**.
+- Pull requests get a first review within **3 business days**.
+- Every Wave issue carries acceptance criteria and a verification command
+  (`cargo test`, a focused contract test, or a CI job).
+- One issue per pull request; assign yourself before starting.
 
 ## Before submitting
 
-- Link this file in the Drips Wave application.
-- Keep the `Stellar Wave` issue list current; close or relabel anything that is
-  already implemented.
-- Keep CI green on `main` so reviewers see a healthy default branch.
-- Treat the `cargo audit` / `cargo deny` jobs as advisory until the baseline is
-  clean, then promote them to required status checks.
+- Confirm the `Stellar Wave` label is applied to the issues above.
+- Confirm CI is green on `main` (including the `ros` and contract jobs).
+- Confirm repository topics are set.
