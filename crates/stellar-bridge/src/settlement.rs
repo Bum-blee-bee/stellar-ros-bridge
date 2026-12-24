@@ -6,7 +6,8 @@
 //! exercise request construction and error mapping without making calls.
 
 use std::future::Future;
-use std::time::Duration;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use bridge_core::{AccountId, Proof, Settlement, SettlementError, Task, TaskId, TaskState};
 use soroban_client::contract::{ContractBehavior, Contracts};
@@ -22,6 +23,280 @@ use tokio::runtime::{Builder as RuntimeBuilder, Handle as RuntimeHandle, Runtime
 
 use crate::config::{validate_secret, StellarConfig};
 use crate::contract::{map_contract_error, parse_task_state, token_contract, ContractCall};
+
+/// Whether a failed settlement operation may be retried.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RetryClass {
+    Retryable,
+    Fatal,
+}
+
+impl RetryClass {
+    /// Returns true when the operation may be attempted again.
+    pub fn is_retryable(self) -> bool {
+        matches!(self, Self::Retryable)
+    }
+}
+
+/// Bounded exponential backoff with jitter.
+#[derive(Debug, Clone)]
+pub struct RetryPolicy {
+    max_attempts: u32,
+    base_delay: Duration,
+    max_delay: Duration,
+    jitter_fraction: f64,
+}
+
+impl RetryPolicy {
+    /// Build a policy where `max_attempts` includes the initial attempt.
+    pub fn new(max_attempts: u32, base_delay: Duration, max_delay: Duration) -> Self {
+        Self {
+            max_attempts: max_attempts.max(1),
+            base_delay,
+            max_delay: max_delay.max(base_delay),
+            jitter_fraction: 0.2,
+        }
+    }
+
+    /// Default policy for transient settlement/RPC failures.
+    pub fn settlement_default() -> Self {
+        Self::new(5, Duration::from_millis(200), Duration::from_secs(5))
+    }
+
+    /// Set the jitter fraction (clamped to `0.0..=1.0`).
+    pub fn with_jitter_fraction(mut self, fraction: f64) -> Self {
+        self.jitter_fraction = if fraction.is_finite() {
+            fraction.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        self
+    }
+
+    /// Total attempts allowed, including the first one.
+    pub fn max_attempts(&self) -> u32 {
+        self.max_attempts
+    }
+
+    /// Delay before a retry. `retry_index` is zero for the first retry and
+    /// `jitter_sample` is a value in `0.0..=1.0`.
+    pub fn delay_for_attempt(&self, retry_index: u32, jitter_sample: f64) -> Duration {
+        let multiplier = 1u128.checked_shl(retry_index).unwrap_or(u128::MAX);
+        let exponential = self
+            .base_delay
+            .as_nanos()
+            .saturating_mul(multiplier)
+            .min(self.max_delay.as_nanos());
+        if exponential == 0 {
+            return Duration::ZERO;
+        }
+        let sample = jitter_sample.clamp(0.0, 1.0);
+        let factor = (1.0 - self.jitter_fraction) + (2.0 * self.jitter_fraction * sample);
+        let jittered = ((exponential as f64) * factor).round() as u128;
+        let nanos = jittered.min(self.max_delay.as_nanos()).min(u64::MAX as u128);
+        Duration::from_nanos(nanos as u64)
+    }
+
+    fn next_jitter_sample() -> f64 {
+        static COUNTER: AtomicU64 = AtomicU64::new(0);
+        let time = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|duration| duration.as_nanos() as u64)
+            .unwrap_or(0);
+        let count = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let mut state = time ^ count.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        state ^= state >> 12;
+        state ^= state << 25;
+        state ^= state >> 27;
+        let value = state.wrapping_mul(0x2545_F491_4F6C_DD1D);
+        (value as f64) / (u64::MAX as f64)
+    }
+}
+
+/// Classify a settlement/RPC error from its human-readable message.
+///
+/// Unknown failures are treated as fatal so a transaction is never retried
+/// unless it is known to be safe.
+pub fn classify_settlement_message(message: &str) -> RetryClass {
+    let normalized = message.to_ascii_lowercase();
+    const FATAL_MARKERS: &[&str] = &[
+        "invalid",
+        "unauthorized",
+        "forbidden",
+        "signature",
+        "malformed",
+        "not a valid",
+        "insufficient",
+        "already",
+        "rejected",
+        "contract error",
+        "transaction failed",
+    ];
+    if FATAL_MARKERS
+        .iter()
+        .any(|marker| normalized.contains(marker))
+    {
+        return RetryClass::Fatal;
+    }
+    const RETRYABLE_MARKERS: &[&str] = &[
+        "timeout",
+        "timed out",
+        "temporarily",
+        "try again",
+        "overloaded",
+        "rate limit",
+        "connection",
+        "unavailable",
+        "reset",
+        "network",
+        "not found before",
+        "try_again_later",
+    ];
+    if RETRYABLE_MARKERS
+        .iter()
+        .any(|marker| normalized.contains(marker))
+    {
+        RetryClass::Retryable
+    } else {
+        RetryClass::Fatal
+    }
+}
+
+/// Retry an idempotent operation according to `policy`.
+///
+/// Non-idempotent operations are executed exactly once. Fatal errors are
+/// returned immediately, and the total number of attempts is bounded by
+/// `policy.max_attempts()`.
+pub fn retry_idempotent<T, E, F, C, S>(
+    policy: &RetryPolicy,
+    idempotent: bool,
+    mut operation: F,
+    mut classify: C,
+    mut sleep: S,
+) -> Result<T, E>
+where
+    F: FnMut(u32) -> Result<T, E>,
+    C: FnMut(&E) -> RetryClass,
+    S: FnMut(Duration),
+{
+    if !idempotent {
+        return operation(0);
+    }
+
+    let mut attempt = 0u32;
+    loop {
+        match operation(attempt) {
+            Ok(value) => return Ok(value),
+            Err(error) => {
+                let retryable = classify(&error).is_retryable();
+                attempt = attempt.saturating_add(1);
+                if !retryable || attempt >= policy.max_attempts() {
+                    return Err(error);
+                }
+                sleep(policy.delay_for_attempt(
+                    attempt - 1,
+                    RetryPolicy::next_jitter_sample(),
+                ));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod retry_tests {
+    use super::*;
+
+    #[test]
+    fn transient_failures_recover_with_bounded_jittered_backoff() {
+        let policy = RetryPolicy::new(3, Duration::from_millis(1), Duration::from_millis(4))
+            .with_jitter_fraction(0.5);
+        let mut calls = 0;
+        let mut delays = Vec::new();
+        let result: Result<(), &str> = retry_idempotent(
+            &policy,
+            true,
+            |_| {
+                calls += 1;
+                if calls < 3 {
+                    Err("rpc temporarily unavailable")
+                } else {
+                    Ok(())
+                }
+            },
+            |error| classify_settlement_message(error),
+            |delay| delays.push(delay),
+        );
+
+        assert_eq!(result, Ok(()));
+        assert_eq!(calls, 3);
+        assert_eq!(delays.len(), 2);
+        assert!(delays.iter().all(|delay| *delay > Duration::ZERO));
+        assert!(delays
+            .iter()
+            .all(|delay| *delay <= Duration::from_millis(4)));
+    }
+
+    #[test]
+    fn fatal_errors_are_not_retried() {
+        let policy = RetryPolicy::new(5, Duration::from_millis(1), Duration::from_millis(10));
+        let mut calls = 0;
+        let mut slept = false;
+        let result: Result<(), &str> = retry_idempotent(
+            &policy,
+            true,
+            |_| {
+                calls += 1;
+                Err("contract error: invalid task state")
+            },
+            |error| classify_settlement_message(error),
+            |_| slept = true,
+        );
+
+        assert!(result.is_err());
+        assert_eq!(calls, 1);
+        assert!(!slept);
+    }
+
+    #[test]
+    fn non_idempotent_operations_are_not_retried() {
+        let policy = RetryPolicy::new(5, Duration::from_millis(1), Duration::from_millis(10));
+        let mut calls = 0;
+        let result: Result<(), &str> = retry_idempotent(
+            &policy,
+            false,
+            |_| {
+                calls += 1;
+                Err("rpc temporarily unavailable")
+            },
+            |error| classify_settlement_message(error),
+            |_| panic!("non-idempotent operations must not sleep"),
+        );
+
+        assert!(result.is_err());
+        assert_eq!(calls, 1);
+    }
+
+    #[test]
+    fn retries_stop_at_the_attempt_limit() {
+        let policy = RetryPolicy::new(4, Duration::from_millis(1), Duration::from_millis(8));
+        let mut calls = 0;
+        let mut delays = 0;
+        let result: Result<(), &str> = retry_idempotent(
+            &policy,
+            true,
+            |_| {
+                calls += 1;
+                Err("rpc timeout")
+            },
+            |error| classify_settlement_message(error),
+            |_| delays += 1,
+        );
+
+        assert!(result.is_err());
+        assert_eq!(calls, 4);
+        assert_eq!(delays, 3);
+    }
+}
 
 /// Settings retained after the secret has been moved into a signing keypair.
 #[derive(Debug, Clone)]
