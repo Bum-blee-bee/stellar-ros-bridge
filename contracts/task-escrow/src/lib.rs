@@ -25,6 +25,7 @@ pub enum Error {
     Unauthorized = 5,
     DeadlinePassed = 6,
     DeadlineNotPassed = 7,
+    ProofAlreadyUsed = 8,
 }
 
 #[contracttype]
